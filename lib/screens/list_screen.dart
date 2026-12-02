@@ -4,6 +4,7 @@ import '../logic/rules.dart';
 import '../models/item.dart';
 import '../services/storage.dart';
 import '../widgets/status_label.dart';
+import 'detail_screen.dart';
 import 'form_screen.dart';
 
 /// The main screen: the sorted list of items.
@@ -45,6 +46,31 @@ class _ListScreenState extends State<ListScreen> {
     await _setItems([..._items, newItem]);
   }
 
+  /// Replaces the item that has the same id (after Edit).
+  Future<void> _updateItem(Item updated) async {
+    await _setItems([
+      for (final item in _items) item.id == updated.id ? updated : item,
+    ]);
+  }
+
+  /// Removes the item (after Delete is confirmed).
+  Future<void> _deleteItem(Item deleted) async {
+    await _setItems(_items.where((item) => item.id != deleted.id).toList());
+  }
+
+  void _openDetail(Item item) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => DetailScreen(
+          item: item,
+          onSave: _updateItem,
+          onDelete: _deleteItem,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final today = DateTime.now();
@@ -64,6 +90,7 @@ class _ListScreenState extends State<ListScreen> {
                   title: Text(item.name),
                   subtitle: Text('${daysText(days)} · ${item.storage}'),
                   trailing: StatusLabel(status: statusFor(days)),
+                  onTap: () => _openDetail(item),
                 );
               },
             ),
