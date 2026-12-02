@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../logic/rules.dart';
 import '../models/item.dart';
+import '../services/barcode_api.dart';
 
 /// The Add / Edit form. If [item] is null we are adding, otherwise editing.
 /// When the form is valid, the saved item is returned with Navigator.pop.
@@ -17,8 +18,12 @@ class FormScreen extends StatefulWidget {
 class _FormScreenState extends State<FormScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
+  late final TextEditingController _barcodeController;
   DateTime? _expiry;
   String? _storage;
+
+  bool _loading = false; // true while waiting for the barcode web service
+  String? _lookupError; // "Product not found" / "No connection, try again"
 
   bool get _isEditing => widget.item != null;
 
@@ -27,6 +32,7 @@ class _FormScreenState extends State<FormScreen> {
     super.initState();
     // When editing, start with the item's current values.
     _nameController = TextEditingController(text: widget.item?.name ?? '');
+    _barcodeController = TextEditingController(text: widget.item?.barcode ?? '');
     _expiry = widget.item?.expiry;
     _storage = widget.item?.storage;
   }
@@ -34,7 +40,37 @@ class _FormScreenState extends State<FormScreen> {
   @override
   void dispose() {
     _nameController.dispose();
+    _barcodeController.dispose();
     super.dispose();
+  }
+
+  /// Calls the web service and fills the name if the product is found.
+  Future<void> _lookUp() async {
+    final barcode = _barcodeController.text.trim();
+    if (barcode.isEmpty) {
+      setState(() => _lookupError = 'Enter a barcode first');
+      return;
+    }
+
+    setState(() {
+      _loading = true; // shows the progress indicator, disables the button
+      _lookupError = null;
+    });
+
+    final result = await BarcodeApi.lookUp(barcode);
+    if (!mounted) return; // the user left the screen while waiting
+
+    setState(() {
+      _loading = false;
+      switch (result.status) {
+        case LookupStatus.found:
+          _nameController.text = result.name;
+        case LookupStatus.notFound:
+          _lookupError = 'Product not found';
+        case LookupStatus.noConnection:
+          _lookupError = 'No connection, try again';
+      }
+    });
   }
 
   void _save() {
@@ -47,6 +83,7 @@ class _FormScreenState extends State<FormScreen> {
       name: _nameController.text.trim(),
       expiry: _expiry!,
       storage: _storage!,
+      barcode: _barcodeController.text.trim(),
     );
     Navigator.pop(context, item);
   }
@@ -62,6 +99,40 @@ class _FormScreenState extends State<FormScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            // Barcode (optional) + Look up button.
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: TextFormField(
+                    controller: _barcodeController,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: 'Barcode (optional)',
+                      border: const OutlineInputBorder(),
+                      errorText: _lookupError,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                SizedBox(
+                  height: 56,
+                  child: FilledButton.tonal(
+                    // null = disabled while loading
+                    onPressed: _loading ? null : _lookUp,
+                    child: _loading
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('Look up'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+
             // Name: required, at most 40 characters.
             TextFormField(
               controller: _nameController,
