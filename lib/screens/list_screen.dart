@@ -1,0 +1,58 @@
+import 'package:flutter/material.dart';
+
+import '../logic/rules.dart';
+import '../models/item.dart';
+import '../widgets/status_label.dart';
+import 'form_screen.dart';
+
+/// The main screen: the sorted list of items.
+class ListScreen extends StatefulWidget {
+  const ListScreen({super.key});
+
+  @override
+  State<ListScreen> createState() => _ListScreenState();
+}
+
+class _ListScreenState extends State<ListScreen> {
+  List<Item> _items = [];
+
+  /// Opens the form; if the user saves, the new item comes back here.
+  Future<void> _addItem() async {
+    final newItem = await Navigator.push<Item>(
+      context,
+      MaterialPageRoute(builder: (_) => const FormScreen()),
+    );
+    if (newItem == null) return; // user pressed back
+    setState(() => _items = [..._items, newItem]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final today = DateTime.now();
+    final sorted = sortItems(_items, today);
+
+    return Scaffold(
+      appBar: AppBar(title: Text('PocketPantry (${_items.length})')),
+      body: sorted.isEmpty
+          ? const Center(child: Text('Your pantry is empty'))
+          : ListView.separated(
+              itemCount: sorted.length,
+              separatorBuilder: (_, _) => const Divider(height: 1),
+              itemBuilder: (context, index) {
+                final item = sorted[index];
+                final days = daysLeft(item.expiry, today);
+                return ListTile(
+                  title: Text(item.name),
+                  subtitle: Text('${daysText(days)} · ${item.storage}'),
+                  trailing: StatusLabel(status: statusFor(days)),
+                );
+              },
+            ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _addItem,
+        tooltip: 'Add item',
+        child: const Icon(Icons.add),
+      ),
+    );
+  }
+}
