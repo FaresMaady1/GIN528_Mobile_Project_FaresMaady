@@ -2,7 +2,7 @@
     <!-- Needed for the barcode lookup web service in the release APK -->
     <uses-permission android:name="android.permission.INTERNET" />
     <application
-        android:label="pocket_pantry"
+        android:label="PocketPantry"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
