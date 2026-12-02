@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../logic/rules.dart';
 import '../models/item.dart';
+import '../services/storage.dart';
 import '../widgets/status_label.dart';
 import 'form_screen.dart';
 
@@ -16,6 +17,24 @@ class ListScreen extends StatefulWidget {
 class _ListScreenState extends State<ListScreen> {
   List<Item> _items = [];
 
+  @override
+  void initState() {
+    super.initState();
+    _loadItems();
+  }
+
+  /// Reads the saved items when the app starts.
+  Future<void> _loadItems() async {
+    final items = await Storage.loadItems();
+    setState(() => _items = items);
+  }
+
+  /// Updates the screen and saves the new list on the phone.
+  Future<void> _setItems(List<Item> items) async {
+    setState(() => _items = items);
+    await Storage.saveItems(items);
+  }
+
   /// Opens the form; if the user saves, the new item comes back here.
   Future<void> _addItem() async {
     final newItem = await Navigator.push<Item>(
@@ -23,7 +42,7 @@ class _ListScreenState extends State<ListScreen> {
       MaterialPageRoute(builder: (_) => const FormScreen()),
     );
     if (newItem == null) return; // user pressed back
-    setState(() => _items = [..._items, newItem]);
+    await _setItems([..._items, newItem]);
   }
 
   @override
