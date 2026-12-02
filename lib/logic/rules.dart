@@ -42,6 +42,13 @@ String daysText(int days) {
   return '${-days} days ago';
 }
 
+/// Shows a date as YYYY-MM-DD, e.g. 2026-12-03.
+String formatDate(DateTime d) {
+  final mm = d.month.toString().padLeft(2, '0');
+  final dd = d.day.toString().padLeft(2, '0');
+  return '${d.year}-$mm-$dd';
+}
+
 /// Rule B: sort by expiry date.
 /// Fewest days left first; if two items have the same days left, A–Z by name.
 /// Returns a new sorted list (the original list is not changed).
